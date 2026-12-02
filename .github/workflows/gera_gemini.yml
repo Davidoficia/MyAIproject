@@ -1,0 +1,43 @@
+name: gera-gemini
+
+# Piloto do professor (Gemini): gera textos conversacionais limpos e mede repetição.
+# Não treina nada. Chave: segredo GEMINI_API_KEY.
+
+on:
+  workflow_dispatch:
+    inputs:
+      chamadas:
+        description: "Chamadas ao Gemini"
+        default: "10"
+        required: false
+      textos:
+        description: "Textos por chamada"
+        default: "8"
+        required: false
+      semente:
+        description: "Semente dos sorteios de tema e estilo"
+        default: "0"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  gera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Gera textos
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SEMENTE: ${{ inputs.semente }}
+        run: python3 -u escala/gera_gemini/gera_dados.py ${{ github.workspace }}/saida_gemini ${{ inputs.chamadas }} ${{ inputs.textos }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-${{ github.run_id }}
+          path: saida_gemini/
+          retention-days: 30
