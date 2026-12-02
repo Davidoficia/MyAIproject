@@ -9,11 +9,15 @@ on:
     inputs:
       modelo:
         description: "Modelo do Gemini (confira o nome no AI Studio)"
-        default: "gemini-2.5-flash"
+        default: "gemini-3.5-flash-lite"
         required: false
       lote:
         description: "Itens por requisição"
         default: "7"
+        required: false
+      arquivo:
+        description: "Arquivo de itens (dentro de escala/juiz)"
+        default: "itens_historia.jsonl"
         required: false
 
 permissions:
@@ -32,7 +36,7 @@ jobs:
           MODELO: ${{ inputs.modelo }}
           LOTE: ${{ inputs.lote }}
         working-directory: escala/juiz
-        run: python3 -u juiz_mistral.py itens_historia.jsonl ${{ github.workspace }}/juiz_saida
+        run: python3 -u juiz_mistral.py ${{ inputs.arquivo }} ${{ github.workspace }}/juiz_saida
       - uses: actions/upload-artifact@v4
         with:
           name: juiz-${{ github.run_id }}
