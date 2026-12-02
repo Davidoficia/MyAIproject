@@ -18,7 +18,17 @@ os.makedirs(pasta, exist_ok=True)
 N = int(os.environ.get("N", "250000"))
 MAX_PAL = int(os.environ.get("MAX_PALAVRAS", "5000000"))
 
-ds = load_dataset("PleIAs/YouTube-Commons", split="train", streaming=True)
+from huggingface_hub import list_repo_files
+
+arquivos = list_repo_files("PleIAs/YouTube-Commons", repo_type="dataset")
+print("ARQUIVOS (%d):" % len(arquivos), flush=True)
+for f in arquivos[:80]:
+    print("  ", f, flush=True)
+dados = [f for f in arquivos if f.endswith((".parquet", ".jsonl", ".jsonl.gz", ".json"))]
+if not dados:
+    sys.exit("nenhum arquivo de dados suportado encontrado; veja a lista acima")
+print("USANDO:", dados[:5], "...", flush=True)
+ds = load_dataset("PleIAs/YouTube-Commons", data_files={"train": dados}, split="train", streaming=True)
 
 idioma_c, lic_c = collections.Counter(), collections.Counter()
 entrou = 0
