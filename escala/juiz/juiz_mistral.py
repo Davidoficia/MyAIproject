@@ -1,6 +1,6 @@
-"""Juiz: avalia continuações de texto com um modelo da Mistral (plano gratuito).
+"""Juiz: avalia continuações de texto com um modelo (Gemini por padrão, ou Mistral com PROVEDOR=mistral).
 Manda vários itens por chamada (lote), para economizar requisições. Limite: 1 req/s.
-A chave vem da variável de ambiente MISTRAL_API_KEY (segredo do GitHub, nunca no código).
+A chave vem de GEMINI_API_KEY (ou MISTRAL_API_KEY), nunca do código.
 Uso: python3 juiz_mistral.py <itens.jsonl> <saida_pasta>
 Variáveis: MODELO (padrão mistral-small-latest), LOTE (padrão 7), PAUSA (padrão 1.2 s)."""
 import collections
@@ -12,13 +12,19 @@ import urllib.error
 import urllib.request
 
 ARQ, SAIDA = sys.argv[1], sys.argv[2]
-CHAVE = os.environ.get("MISTRAL_API_KEY", "")
+PROVEDOR = os.environ.get("PROVEDOR", "gemini")
+if PROVEDOR == "gemini":
+    CHAVE = os.environ.get("GEMINI_API_KEY", "")
+    MODELO = os.environ.get("MODELO", "gemini-2.5-flash")
+else:
+    CHAVE = os.environ.get("MISTRAL_API_KEY", "")
+    MODELO = os.environ.get("MODELO", "mistral-small-latest")
 if not CHAVE:
-    sys.exit("MISTRAL_API_KEY não definida (configure o segredo no GitHub)")
-MODELO = os.environ.get("MODELO", "mistral-small-latest")
+    sys.exit("chave da API não definida (configure o segredo no GitHub)")
 LOTE = int(os.environ.get("LOTE", "7"))
 PAUSA = float(os.environ.get("PAUSA", "1.2"))
-URL = "https://api.mistral.ai/v1/chat/completions"
+URL_MISTRAL = "https://api.mistral.ai/v1/chat/completions"
+URL_GEMINI = f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO}:generateContent"
 PREFIXO = "a escola; em uma cidade chamada \"new york\", havia um garoto chamado \"pedro\", um garoto de 14 anos que estudava em uma escola de quimica."
 
 itens = [json.loads(l) for l in open(ARQ, encoding="utf-8") if l.strip()]
@@ -36,19 +42,33 @@ def pede(lote):
         "\"gramatica\": n, \"naturalidade\": n, \"motivo\": \"frase curta\"}]}, com um objeto por id.\n\n"
         + trechos
     )
-    corpo = json.dumps({
-        "model": MODELO,
-        "messages": [{"role": "user", "content": instrucao}],
-        "response_format": {"type": "json_object"},
-        "temperature": 0.0,
-    }).encode("utf-8")
+    if PROVEDOR == "gemini":
+        corpo = json.dumps({
+            "contents": [{"parts": [{"text": instrucao}]}],
+            "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
+        }).encode("utf-8")
+    else:
+        corpo = json.dumps({
+            "model": MODELO,
+            "messages": [{"role": "user", "content": instrucao}],
+            "response_format": {"type": "json_object"},
+            "temperature": 0.0,
+        }).encode("utf-8")
     for tentativa in range(6):
-        req = urllib.request.Request(URL, data=corpo, headers={
-            "Authorization": f"Bearer {CHAVE}", "Content-Type": "application/json"})
+        if PROVEDOR == "gemini":
+            cab = {"x-goog-api-key": CHAVE, "Content-Type": "application/json"}
+            url = URL_GEMINI
+        else:
+            cab = {"Authorization": f"Bearer {CHAVE}", "Content-Type": "application/json"}
+            url = URL_MISTRAL
+        req = urllib.request.Request(url, data=corpo, headers=cab)
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 resp = json.loads(r.read().decode("utf-8"))
-            texto = resp["choices"][0]["message"]["content"]
+            if PROVEDOR == "gemini":
+                texto = resp["candidates"][0]["content"]["parts"][0]["text"]
+            else:
+                texto = resp["choices"][0]["message"]["content"]
             return json.loads(texto)["avaliacoes"]
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503):
