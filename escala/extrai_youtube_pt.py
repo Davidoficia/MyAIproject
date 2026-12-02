@@ -29,6 +29,7 @@ if not dados:
     sys.exit("nenhum arquivo de dados suportado encontrado; veja a lista acima")
 print("USANDO:", dados[:5], "...", flush=True)
 ds = load_dataset("PleIAs/YouTube-Commons", data_files={"train": dados}, split="train", streaming=True)
+print("filtro: pt + CC-BY (atribuição, sem NC/ND)", flush=True)
 
 idioma_c, lic_c = collections.Counter(), collections.Counter()
 entrou = 0
@@ -48,12 +49,14 @@ for i, row in enumerate(ds):
     if primeiro is None:
         primeiro = {k: (str(v)[:80] if not isinstance(v, (int, float)) else v) for k, v in row.items()}
         print("ESQUEMA:", json.dumps(primeiro, ensure_ascii=False, indent=1), flush=True)
-    idioma = str(row.get("transcription_language") or row.get("original_language") or "").lower()
+    idioma = str(row.get("transcription_language") or row.get("original_language") or "").lower().strip()
     lic = str(row.get("license") or "").lower()
     idioma_c[idioma] += 1
     lic_c[lic] += 1
     # CC-BY (4.0 ou outra versão), sem NC nem ND: é o que permite reuso com crédito
-    if not (idioma.startswith("pt") and "cc-by" in lic and "-nc" not in lic and "-nd" not in lic):
+    atribuicao = ("cc-by" in lic or "creative commons attribution" in lic)
+    sem_restricao = not any(x in lic for x in ("-nc", "non-commercial", "noncommercial", "-nd", "no derivatives", "no-derivatives"))
+    if not (idioma.startswith("pt") and atribuicao and sem_restricao):
         continue
     texto = " ".join(str(row.get("text") or "").split())
     if not texto:
