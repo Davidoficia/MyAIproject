@@ -35,13 +35,27 @@ def log(msg):
     print(f"[{time.time()-T_INI:7.0f}s] {msg}", flush=True)
 
 
-def tokens(linha):
-    return n.TOK.findall(linha.lower())
+TOKENIZADOR = os.environ.get("TOKENIZADOR", "palavras")   # "palavras" (padrão) ou "bpe"
+BPE_JSON = os.environ.get("BPE_JSON", os.path.join(PESOS, "bpe.json"))
+if TOKENIZADOR == "bpe":
+    from tokenizers import Tokenizer
+    BPE = Tokenizer.from_file(BPE_JSON)
+
+    def tokens(linha):
+        return BPE.encode(linha.lower()).tokens
+else:
+    def tokens(linha):
+        return n.TOK.findall(linha.lower())
 
 
 # ---------- vocabulário (fixo entre rodadas: fica salvo em itos.json) ----------
 if os.path.exists(ARQ_ITOS):
     itos = json.load(open(ARQ_ITOS, encoding="utf-8"))
+elif TOKENIZADOR == "bpe":
+    # ids do tokenizador viram posições: PAD, UNK, MASK fixos; "[UNK]" do BPE vai para UNK
+    por_id = sorted((i, t) for t, i in BPE.get_vocab().items() if t != "[UNK]")
+    itos = ["<PAD>", "<UNK>", "<MASK>"] + [t for _, t in por_id]
+    json.dump(itos, open(ARQ_ITOS, "w", encoding="utf-8"), ensure_ascii=False)
 else:
     cont = Counter()
     with open(os.path.join(DIR, "treino.txt"), encoding="utf-8") as f:
@@ -52,6 +66,8 @@ else:
     itos = ["<PAD>", "<UNK>", "<MASK>"] + [w for w, _ in cont.most_common(VOC - 3)]
     json.dump(itos, open(ARQ_ITOS, "w", encoding="utf-8"), ensure_ascii=False)
 stoi = {w: i for i, w in enumerate(itos)}
+if TOKENIZADOR == "bpe":
+    stoi["[UNK]"] = n.UNK
 V = len(itos)
 log(f"vocabulário {V}")
 
