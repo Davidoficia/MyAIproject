@@ -1,0 +1,44 @@
+name: extrai-youtube-pt
+
+# Extrai transcrições em português com licença CC-BY (sem NC e sem ND) do PleIAs/YouTube-Commons.
+# Gera texto, créditos por vídeo (canal, título, link) e estatísticas. Nada de treino aqui.
+
+on:
+  workflow_dispatch:
+    inputs:
+      amostra:
+        description: "Quantos documentos ler do dataset (máx. 250000)"
+        default: "250000"
+        required: false
+      max_palavras:
+        description: "Limite de palavras PT CC-BY na saída"
+        default: "5000000"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  extrai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install datasets
+      - name: Extrai PT CC-BY
+        env:
+          N: ${{ inputs.amostra }}
+          MAX_PALAVRAS: ${{ inputs.max_palavras }}
+        working-directory: escala
+        run: python3 -u extrai_youtube_pt.py ${{ github.workspace }}/youtube_pt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: youtube-pt-${{ github.run_id }}
+          path: |
+            youtube_pt/stats.json
+            youtube_pt/creditos.csv
+            youtube_pt/texto_pt.txt
+          retention-days: 30
