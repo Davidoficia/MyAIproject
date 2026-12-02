@@ -33,7 +33,8 @@ TEMAS = ["compras no mercado", "um dia chuvoso", "pedir conselho sobre trabalho"
 DIALOGO = "diálogo com pelo menos duas falas trocadas (travessão), às vezes com interrupção ou resposta curta"
 
 PROIBIDOS = re.compile(r"dipirona|rem[eé]dio|medicamento|antit[eé]rmico|anti-?inflamat|comprimido|xarope|dosagem|"
-                       r"\bmg\b|\bml\b|miligrama", re.I)
+                       r"\bmg\b|\bml\b|miligrama|"
+                       r"dieta|plano alimentar|balan[çc]a|emagrec|calorias|cardápio restrito|jejum", re.I)
 
 
 def pede(temas, estilos):

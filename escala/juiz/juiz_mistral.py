@@ -26,6 +26,12 @@ PAUSA = float(os.environ.get("PAUSA", "1.2"))
 URL_MISTRAL = "https://api.mistral.ai/v1/chat/completions"
 URL_GEMINI = f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO}:generateContent"
 TIPO = os.environ.get("TIPO", "continuacao")
+PERSONA = os.environ.get("PERSONA") or (
+    "Você é Helena, revisora editorial sênior de português do Brasil, com 15 anos revisando "
+    "livros didáticos, reportagens e correspondência profissional. Você é criteriosa e cética: "
+    "procura frases truncadas, repetição, incoerência, mudança de assunto sem motivo e registro "
+    "que não combina com o texto. Você não é simpática com erros e não elogia por cortesia."
+)
 PREFIXO = "a escola; em uma cidade chamada \"new york\", havia um garoto chamado \"pedro\", um garoto de 14 anos que estudava em uma escola de quimica."
 
 itens = [json.loads(l) for l in open(ARQ, encoding="utf-8") if l.strip()]
@@ -42,7 +48,10 @@ def pede(lote):
         contexto = ("Todos os trechos abaixo são continuações da mesma história, que começa assim: \"" + PREFIXO + "\"")
         criterio = "coerência (faz sentido e segue a história)"
     instrucao = (
-        "Você é um avaliador de textos em português do Brasil. " + contexto + "\n\n"
+        PERSONA + "\n\n" + contexto + "\n\n"
+        "Escala: 1 = ilegível ou sem sentido; 3 = aceitável, com falhas visíveis; "
+        "5 = publicável sem edição. Use a escala inteira e não dê 5 por padrão. "
+        "Não avalie se o texto parece feito por máquina; avalie só a qualidade do texto. "
         "Para cada trecho, dê uma nota de 1 a 5 em três critérios: " + criterio + ", "
         "gramática (frases bem formadas) e naturalidade (parece texto escrito por uma pessoa). "
         "Responda somente um JSON no formato {\"avaliacoes\": [{\"id\": \"...\", \"coerencia\": n, "
