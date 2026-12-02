@@ -36,6 +36,14 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SEMENTE: ${{ inputs.semente }}
         run: python3 -u escala/gera_gemini/gera_dados.py ${{ github.workspace }}/saida_gemini ${{ inputs.chamadas }} ${{ inputs.textos }}
+      - name: Juiz nos textos gerados (independentes)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PROVEDOR: "gemini"
+          TIPO: "independente"
+          MODELO: "gemini-3.5-flash-lite"
+        working-directory: escala/juiz
+        run: python3 -u juiz_mistral.py ${{ github.workspace }}/saida_gemini/itens_gemini.jsonl ${{ github.workspace }}/saida_gemini/juiz
       - name: Mostra amostra no log
         run: head -n 5 saida_gemini/treino_gemini.txt | cut -c1-600
       - uses: actions/upload-artifact@v4

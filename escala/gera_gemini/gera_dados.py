@@ -79,4 +79,7 @@ with open(os.path.join(PASTA, "treino_gemini.txt"), "w", encoding="utf-8") as f:
 meta = {"gerados": len(brutos), "sem_duplicatas_exatas": len(unicos), "sem_frases_repetidas": len(final),
         "frases_repetidas_removidas_do_conjunto": len(repetidas), "modelo": MODELO}
 json.dump(meta, open(os.path.join(PASTA, "metadados.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+with open(os.path.join(PASTA, "itens_gemini.jsonl"), "w", encoding="utf-8") as f:
+    for i, b in enumerate(final):
+        f.write(json.dumps({"id": f"g{i}", "modo": b["estilo"][:40] or "sem-estilo", "texto": b["texto"]}, ensure_ascii=False) + "\n")
 print(json.dumps(meta, ensure_ascii=False, indent=1), flush=True)

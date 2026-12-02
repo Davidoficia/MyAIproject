@@ -25,6 +25,7 @@ LOTE = int(os.environ.get("LOTE", "7"))
 PAUSA = float(os.environ.get("PAUSA", "1.2"))
 URL_MISTRAL = "https://api.mistral.ai/v1/chat/completions"
 URL_GEMINI = f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO}:generateContent"
+TIPO = os.environ.get("TIPO", "continuacao")
 PREFIXO = "a escola; em uma cidade chamada \"new york\", havia um garoto chamado \"pedro\", um garoto de 14 anos que estudava em uma escola de quimica."
 
 itens = [json.loads(l) for l in open(ARQ, encoding="utf-8") if l.strip()]
@@ -33,10 +34,16 @@ os.makedirs(SAIDA, exist_ok=True)
 
 def pede(lote):
     trechos = "\n".join(f"[{it['id']}] {it['texto']}" for it in lote)
+    if TIPO == "independente":
+        contexto = ("Todos os textos abaixo são independentes (cada um é um texto próprio, sem relação com os outros). "
+                    "Avalie cada um sozinho.")
+        criterio = "coerência (o texto tem começo, meio e fim e se sustenta sozinho)"
+    else:
+        contexto = ("Todos os trechos abaixo são continuações da mesma história, que começa assim: \"" + PREFIXO + "\"")
+        criterio = "coerência (faz sentido e segue a história)"
     instrucao = (
-        "Você é um avaliador de textos em português. Todos os trechos abaixo são continuações "
-        "da mesma história, que começa assim: \"" + PREFIXO + "\"\n\n"
-        "Para cada trecho, dê uma nota de 1 a 5 em três critérios: coerência (faz sentido e segue a história), "
+        "Você é um avaliador de textos em português do Brasil. " + contexto + "\n\n"
+        "Para cada trecho, dê uma nota de 1 a 5 em três critérios: " + criterio + ", "
         "gramática (frases bem formadas) e naturalidade (parece texto escrito por uma pessoa). "
         "Responda somente um JSON no formato {\"avaliacoes\": [{\"id\": \"...\", \"coerencia\": n, "
         "\"gramatica\": n, \"naturalidade\": n, \"motivo\": \"frase curta\"}]}, com um objeto por id.\n\n"
