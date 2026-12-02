@@ -36,6 +36,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SEMENTE: ${{ inputs.semente }}
         run: python3 -u escala/gera_gemini/gera_dados.py ${{ github.workspace }}/saida_gemini ${{ inputs.chamadas }} ${{ inputs.textos }}
+      - name: Mostra amostra no log
+        run: head -n 5 saida_gemini/treino_gemini.txt | cut -c1-600
       - uses: actions/upload-artifact@v4
         with:
           name: gemini-${{ github.run_id }}
