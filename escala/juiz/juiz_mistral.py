@@ -86,6 +86,10 @@ def pede(lote):
             else:
                 texto = resp["choices"][0]["message"]["content"]
             return json.loads(texto)["avaliacoes"]
+        except (json.JSONDecodeError, KeyError, IndexError, TypeError) as e:
+            print(f"resposta inválida ({type(e).__name__}), tentativa {tentativa + 1}", flush=True)
+            time.sleep(2)
+            continue
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503):
                 espera = 2 ** tentativa + 2
