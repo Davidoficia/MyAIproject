@@ -44,8 +44,8 @@ jobs:
           MODELO: "gemini-3.5-flash-lite"
         working-directory: escala/juiz
         run: python3 -u juiz_mistral.py ${{ github.workspace }}/saida_gemini/itens_gemini.jsonl ${{ github.workspace }}/saida_gemini/juiz
-      - name: Mostra amostra no log
-        run: head -n 5 saida_gemini/treino_gemini.txt | cut -c1-600
+      - name: Mostra todos os textos no log
+        run: awk '{print NR": "$0}' saida_gemini/treino_gemini.txt
       - uses: actions/upload-artifact@v4
         with:
           name: gemini-${{ github.run_id }}
