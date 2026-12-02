@@ -1,0 +1,38 @@
+name: cobertura-bpe
+
+# Teste de cobertura do BPE (não treina modelo): UNK na história de teste com
+# vocabulário de palavras (atual) e com BPE de 8 mil e 16 mil pedaços.
+
+on:
+  workflow_dispatch:
+    inputs:
+      linhas:
+        description: "Linhas do corpus de treino usadas para o vocabulário e o BPE"
+        default: "300000"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  cobertura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pyarrow numpy tokenizers
+      - name: Prepara Wikipédia pt
+        run: python3 -I grande/prepara.py dados_escala
+      - name: Teste de cobertura
+        env:
+          LINHAS: ${{ inputs.linhas }}
+        working-directory: escala/bpe
+        run: python3 -u cobertura_bpe.py ${{ github.workspace }}/dados_escala ${{ github.workspace }}/cobertura_bpe.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-bpe-${{ github.run_id }}
+          path: cobertura_bpe.json
+          retention-days: 30
