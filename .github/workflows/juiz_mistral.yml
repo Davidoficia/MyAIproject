@@ -19,6 +19,10 @@ on:
         description: "Arquivo de itens (dentro de escala/juiz)"
         default: "itens_historia.jsonl"
         required: false
+      tipo:
+        description: "continuacao (história do Pedro) ou independente (textos soltos)"
+        default: "continuacao"
+        required: false
 
 permissions:
   contents: read
@@ -35,6 +39,7 @@ jobs:
           PROVEDOR: "gemini"
           MODELO: ${{ inputs.modelo }}
           LOTE: ${{ inputs.lote }}
+          TIPO: ${{ inputs.tipo }}
         working-directory: escala/juiz
         run: python3 -u juiz_mistral.py ${{ inputs.arquivo }} ${{ github.workspace }}/juiz_saida
       - uses: actions/upload-artifact@v4
