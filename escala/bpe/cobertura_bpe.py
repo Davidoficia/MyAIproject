@@ -8,7 +8,7 @@ import collections, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import nx_variantes as n
-from tokenizers import Tokenizer, models, trainers, pre_tokenizers
+from tokenizers import Tokenizer, models, trainers, pre_tokenizers, Regex
 
 DIR, SAIDA = sys.argv[1], sys.argv[2]
 LINHAS_TREINO = int(os.environ.get("LINHAS", "300000"))
@@ -36,7 +36,7 @@ print(f"palavras (8000): UNK {res['palavras']['unk_pct']}%", flush=True)
 def novo_tokenizer(tamanho):
     tok = Tokenizer(models.BPE(unk_token="[UNK]"))
     tok.pre_tokenizer = pre_tokenizers.Sequence([
-        pre_tokenizers.Split(pre_tokenizers.Regex(r"\d"), behavior="isolated"),
+        pre_tokenizers.Split(Regex(r"\d"), behavior="isolated"),
         pre_tokenizers.Whitespace(),
     ])
     tr = trainers.BpeTrainer(vocab_size=tamanho, special_tokens=["[UNK]"],
