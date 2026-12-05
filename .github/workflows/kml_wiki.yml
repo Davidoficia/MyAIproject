@@ -1,0 +1,32 @@
+name: kml-wiki
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avalia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Baixa textos da Wikipédia pt (não vai pro repo)
+        run: python3 -I wiki/baixa_wiki.py --saida wiki_dados
+
+      - name: Avalia KML x baselines no split por arquivo
+        run: python3 -I kml/avalia_wiki.py --entrada wiki_dados --saida resultados --max_teste 20000
+
+      - name: Sobe resultados como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kml-wiki-resultados
+          path: |
+            resultados/resultados.json
+            wiki_dados/stats.json
