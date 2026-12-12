@@ -1,0 +1,59 @@
+name: nibble
+
+on:
+  push:
+    paths: ["nibble/**"]
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "passos de treino"
+        default: "2000"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nibble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch numpy pytest pillow
+      - run: python -m pytest tests -q
+
+  train:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    defaults:
+      run:
+        working-directory: nibble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch numpy pillow
+      - uses: actions/cache@v4
+        id: oi
+        with:
+          path: |
+            nibble/data/dataset_openimages_apples.bin
+            nibble/data/manifest_openimages_apples.json
+            nibble/data/SOURCES_openimages.md
+          key: openimages-apples-n1000-v1
+      - name: baixar Open Images (maçãs)
+        if: steps.oi.outputs.cache-hit != 'true'
+        run: python tools/fetch_openimages.py --n 1000 --out data
+      - run: python train.py --data-dir data --out out --steps ${{ github.event.inputs.steps }} --batch 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nibble-sources
+          path: nibble/data/SOURCES_openimages.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nibble-weights
+          path: nibble/out/
