@@ -20,7 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch numpy pytest pillow
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - run: pip install numpy pytest pillow
       - run: python -m pytest tests -q
 
   train:
@@ -36,7 +37,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch numpy pillow
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - run: pip install numpy pillow
       - uses: actions/cache@v4
         id: oi
         with:
