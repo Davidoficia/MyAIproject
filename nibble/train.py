@@ -22,15 +22,25 @@ def batch_tensors(arr_u8):
     return tokens, bits
 
 
+def loss_fn(model, tokens, bits, x):
+    """Loss em nats por bit (comparável entre os modos)."""
+    if model.c.mode == "byte":
+        logits = model.byte_forward(tokens)  # (B,T,256)
+        ce = F.cross_entropy(logits.reshape(-1, 256), x.reshape(-1), reduction="sum")
+        return ce / (x.numel() * 8)  # por bit: divide pelos 8 bits de cada byte
+    logits = model(tokens, bits)
+    return F.binary_cross_entropy_with_logits(logits, bits.float())
+
+
 @torch.no_grad()
 def evaluate(model, val, bs):
     model.eval()
     total, n = 0.0, 0
     for i in range(0, len(val), bs):
+        x = torch.from_numpy(val[i:i + bs].astype(np.int64))
         tokens, bits = batch_tensors(val[i:i + bs])
-        logits = model(tokens, bits)
-        total += F.binary_cross_entropy_with_logits(logits, bits.float(), reduction="sum").item()
-        n += bits.numel()
+        total += loss_fn(model, tokens, bits, x).item() * bits.shape[0]
+        n += bits.shape[0]
     model.train()
     return total / n
 
@@ -52,6 +62,7 @@ def main():
     ap.add_argument("--eval-every", type=int, default=200)
     ap.add_argument("--val-n", type=int, default=64)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--mode", default="hybrid", choices=["hybrid", "byte"])
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -63,7 +74,7 @@ def main():
     val = val[: args.val_n]
     print(f"train={len(train)} val={len(val)}", flush=True)
 
-    cfg = Cfg()
+    cfg = Cfg(mode=args.mode)
     model = Nibble(cfg)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"parametros: {n_params}", flush=True)
@@ -77,8 +88,8 @@ def main():
             g["lr"] = lr_at(step, args.steps, args.lr)
         idx = rng.integers(0, len(train), args.batch)
         tokens, bits = batch_tensors(train[idx])
-        logits = model(tokens, bits)
-        loss = F.binary_cross_entropy_with_logits(logits, bits.float())
+        x = torch.from_numpy(train[idx].astype(np.int64))
+        loss = loss_fn(model, tokens, bits, x)
         opt.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

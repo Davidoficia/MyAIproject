@@ -25,6 +25,7 @@ class Cfg:
     d_mlp: int = 256
     window: int = 256
     head_hidden: int = 128
+    mode: str = "hybrid"  # "hybrid" (cabeça de bit) ou "byte" (softmax de 256)
 
 
 class Attn(nn.Module):
@@ -71,11 +72,14 @@ class Nibble(nn.Module):
         self.ln_f = nn.LayerNorm(c.d, eps=1e-5)
         self.bitpos = nn.Parameter(torch.randn(8, c.d) * 0.02)
         self.prevbit = nn.Parameter(torch.randn(8, 2, c.d) * 0.02)
-        self.head = nn.Sequential(
-            nn.Linear(c.d, c.head_hidden),
-            nn.GELU(approximate="tanh"),
-            nn.Linear(c.head_hidden, 1),
-        )
+        if c.mode == "byte":
+            self.byte_head = nn.Linear(c.d, 256)
+        else:
+            self.head = nn.Sequential(
+                nn.Linear(c.d, c.head_hidden),
+                nn.GELU(approximate="tanh"),
+                nn.Linear(c.head_hidden, 1),
+            )
 
     def embed_pos(self, T, device):
         t = torch.arange(T, device=device)
@@ -102,6 +106,10 @@ class Nibble(nn.Module):
 
     def forward(self, tokens, bits):
         return self.bit_logits(self.trunk(tokens), bits)
+
+    def byte_forward(self, tokens):
+        """Modo byte: logits (B,T,256) por posição."""
+        return self.byte_head(self.trunk(tokens))
 
 
 @torch.no_grad()

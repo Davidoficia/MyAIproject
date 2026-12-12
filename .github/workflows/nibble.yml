@@ -8,6 +8,9 @@ on:
       steps:
         description: "passos de treino"
         default: "2000"
+      mode:
+        description: "hybrid ou byte"
+        default: "hybrid"
 
 jobs:
   test:
@@ -50,7 +53,7 @@ jobs:
       - name: baixar Open Images (maçãs)
         if: steps.oi.outputs.cache-hit != 'true'
         run: python tools/fetch_openimages.py --n 1000 --out data
-      - run: python train.py --data-dir data --out out --steps ${{ github.event.inputs.steps }} --batch 2
+      - run: python train.py --data-dir data --out out --steps ${{ github.event.inputs.steps }} --batch 2 --mode ${{ github.event.inputs.mode }}
       - uses: actions/upload-artifact@v4
         with:
           name: nibble-sources

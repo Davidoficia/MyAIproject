@@ -42,6 +42,7 @@ class Nibble:
         self.H = 4
         self.dh = self.d // self.H
         self.W = 256
+        self.mode = "byte" if "byte_head.weight" in self.P else "hybrid"
 
     # ---------- blocos ----------
     def _mlp_head(self, s):
@@ -121,6 +122,13 @@ class Nibble:
         prev_tok, out = BOS, []
         for t in range(n_bytes):
             h = self.step(prev_tok, t, cache)
+            if self.mode == "byte":
+                logits = h @ P["byte_head.weight"].T + P["byte_head.bias"]
+                cdf = np.cumsum(_softmax(logits.astype(np.float64)))
+                byte = int(min(np.searchsorted(cdf, float(u[t][0]) * cdf[-1], side="right"), 255))
+                out.append(byte)
+                prev_tok = byte
+                continue
             bits, prev = [], np.zeros(self.d, np.float32)
             for k in range(8):
                 p = float(_sigmoid(self._mlp_head(h + P["bitpos"][k] + prev)))
