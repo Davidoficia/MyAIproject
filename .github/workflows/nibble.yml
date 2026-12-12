@@ -11,6 +11,9 @@ on:
       mode:
         description: "hybrid ou byte"
         default: "hybrid"
+      ss:
+        description: "scheduled sampling max (0 desliga)"
+        default: "0"
 
 jobs:
   test:
@@ -53,11 +56,12 @@ jobs:
       - name: baixar Open Images (maçãs)
         if: steps.oi.outputs.cache-hit != 'true'
         run: python tools/fetch_openimages.py --n 1000 --out data
-      - run: python train.py --data-dir data --out out --steps ${{ github.event.inputs.steps }} --batch 2 --mode ${{ github.event.inputs.mode }}
+      - run: python train.py --data-dir data --out out --steps ${{ github.event.inputs.steps }} --batch 2 --mode ${{ github.event.inputs.mode }} --ss-max ${{ github.event.inputs.ss }}
       - uses: actions/upload-artifact@v4
         with:
           name: nibble-sources
           path: nibble/data/SOURCES_openimages.md
+      - run: python train_refiner.py --data-dir data --out out/refiner --steps 3000
       - uses: actions/upload-artifact@v4
         with:
           name: nibble-weights
