@@ -1,0 +1,46 @@
+name: melodia-treino
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "minutos de treino neste job (o restante do treino continua no próximo run)"
+        default: "40"
+      passos:
+        description: "limite de passos totais"
+        default: "4000"
+
+permissions:
+  contents: read
+
+jobs:
+  treino:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala dependências
+        run: pip install torch numpy pretty_midi pytest
+      - name: Baixa POP909 (licença MIT)
+        run: git clone --depth 1 https://github.com/music-x-lab/POP909-Dataset ${{ runner.temp }}/pop909
+      - name: Tokeniza melodias
+        run: python3 -I melodia/prepara_pop909.py ${{ runner.temp }}/pop909/POP909 ${{ runner.temp }}/tokens
+      - name: Testes (modelo e dados)
+        run: cd melodia && python3 -m pytest -q
+      - name: Restaura checkpoint anterior
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/saida
+          key: melodia-ckpt-${{ github.run_id }}
+          restore-keys: melodia-ckpt-
+      - name: Treina
+        run: python3 -u melodia/treino.py ${{ runner.temp }}/tokens ${{ runner.temp }}/saida ${{ inputs.minutos }} ${{ inputs.passos }}
+      - name: Guarda avaliação
+        uses: actions/upload-artifact@v4
+        with:
+          name: melodia-avaliacao
+          path: ${{ runner.temp }}/saida/avaliacao.json
+          if-no-files-found: ignore
