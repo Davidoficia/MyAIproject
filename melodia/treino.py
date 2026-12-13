@@ -94,17 +94,21 @@ def avalia(m, val, gen, n=20):
         acc_b += ((prev == a["pitch"]) & nota & (prev < 128)).sum().item()
         tot += nota.sum().item()
         base_tot += (nota & (prev < 128)).sum().item()
-    acc_inf = tot_inf = 0
+    acc_inf = tot_inf = acc_base_inf = 0
     for _ in range(n):
         e, (ini, fim, alvo_p), mask = lote_infilling(val, gen)
         p = m(e, mask)["pitch"][:, ini:fim].argmax(-1)
         acc_inf += (p == alvo_p).sum().item()
+        # baseline: copiar a nota à esquerda do trecho (vem da entrada, sem o buraco)
+        esquerda = e["pitch"][:, ini - 1:ini].expand_as(alvo_p)
+        acc_base_inf += (esquerda == alvo_p).sum().item()
         tot_inf += alvo_p.numel()
     m.train()
     return {
         "proxima_nota_acc": acc_m / max(tot, 1),
         "baseline_repetir_anterior_acc": acc_b / max(base_tot, 1),
         "infilling_acc": acc_inf / max(tot_inf, 1),
+        "baseline_infilling_copia_esquerda_acc": acc_base_inf / max(tot_inf, 1),
     }
 
 
