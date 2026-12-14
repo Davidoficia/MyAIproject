@@ -37,3 +37,10 @@ jobs:
         with:
           name: melodia-amostras
           path: ${{ runner.temp }}/amostras/*.mid
+      - name: Imprime amostras em base64 (arquivos pequenos)
+        run: |
+          for f in ${{ runner.temp }}/amostras/*.mid; do
+            echo "ARQUIVO:$(basename $f)"
+            base64 -w0 "$f"; echo
+            echo "FIMARQUIVO"
+          done
