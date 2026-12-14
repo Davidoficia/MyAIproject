@@ -3,7 +3,7 @@ name: melodia-finetune
 on:
   push:
     branches: [spec/melodia]
-    paths: ["melodia/finetune.py", "melodia/dados_extra/**", ".github/workflows/melodia_finetune.yml"]
+    paths: ["melodia/finetune.py", "melodia/compara_amostras.py", "melodia/dados_extra/**", ".github/workflows/melodia_finetune.yml"]
   workflow_dispatch:
 
 permissions:
@@ -39,3 +39,17 @@ jobs:
         with:
           name: melodia-finetune
           path: ${{ runner.temp }}/ft/avaliacao_ft.json
+      - name: Amostras base x fine-tunado (mesma semente)
+        run: python3 -u melodia/compara_amostras.py ${{ runner.temp }}/tokens ${{ runner.temp }}/saida/ckpt.pt ${{ runner.temp }}/ft/ckpt_ft.pt ${{ runner.temp }}/comp
+      - name: Imprime amostras em base64
+        run: |
+          for f in ${{ runner.temp }}/comp/*.mid; do
+            echo "ARQUIVO:$(basename $f)"
+            base64 -w0 "$f"; echo
+            echo "FIMARQUIVO"
+          done
+      - name: Guarda amostras
+        uses: actions/upload-artifact@v4
+        with:
+          name: melodia-comparacao
+          path: ${{ runner.temp }}/comp/*.mid
