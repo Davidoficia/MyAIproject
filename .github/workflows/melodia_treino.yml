@@ -3,7 +3,7 @@ name: melodia-treino
 on:
   push:
     branches: [spec/melodia]
-    paths: ["melodia/**", ".github/workflows/melodia_treino.yml"]
+    paths: ["melodia/treino.py", "melodia/modelo.py", "melodia/prepara_pop909.py", "melodia/test_*.py", ".github/workflows/melodia_treino.yml"]
   workflow_dispatch:
     inputs:
       minutos:

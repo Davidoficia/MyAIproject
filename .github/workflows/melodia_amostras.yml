@@ -1,0 +1,39 @@
+name: melodia-amostras
+
+on:
+  push:
+    branches: [spec/melodia]
+    paths: ["melodia/gera.py", ".github/workflows/melodia_amostras.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  amostras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala dependências
+        run: pip install torch numpy pretty_midi
+      - name: Baixa POP909 (licença MIT)
+        run: git clone --depth 1 https://github.com/music-x-lab/POP909-Dataset ${{ runner.temp }}/pop909
+      - name: Tokeniza melodias
+        run: python3 -I melodia/prepara_pop909.py ${{ runner.temp }}/pop909/POP909 ${{ runner.temp }}/tokens
+      - name: Restaura checkpoint mais recente
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/saida
+          key: melodia-ckpt-nenhum
+          restore-keys: melodia-ckpt-
+      - name: Gera amostras em MIDI
+        run: python3 -u melodia/gera.py ${{ runner.temp }}/tokens ${{ runner.temp }}/saida/ckpt.pt ${{ runner.temp }}/amostras
+      - name: Guarda amostras
+        uses: actions/upload-artifact@v4
+        with:
+          name: melodia-amostras
+          path: ${{ runner.temp }}/amostras/*.mid
