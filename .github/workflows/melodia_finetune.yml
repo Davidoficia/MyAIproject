@@ -1,0 +1,41 @@
+name: melodia-finetune
+
+on:
+  push:
+    branches: [spec/melodia]
+    paths: ["melodia/finetune.py", "melodia/dados_extra/**", ".github/workflows/melodia_finetune.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  finetune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala dependências
+        run: pip install torch numpy pretty_midi
+      - name: Baixa POP909 (licença MIT)
+        run: git clone --depth 1 https://github.com/music-x-lab/POP909-Dataset ${{ runner.temp }}/pop909
+      - name: Tokeniza POP909
+        run: python3 -I melodia/prepara_pop909.py ${{ runner.temp }}/pop909/POP909 ${{ runner.temp }}/tokens
+      - name: Restaura checkpoint base
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/saida
+          key: melodia-ckpt-nenhum
+          restore-keys: melodia-ckpt-
+      - name: Fine-tune com melodias extras
+        run: python3 -u melodia/finetune.py ${{ runner.temp }}/tokens melodia/dados_extra ${{ runner.temp }}/saida/ckpt.pt ${{ runner.temp }}/ft 20 600
+      - name: Imprime avaliação
+        run: cat ${{ runner.temp }}/ft/avaliacao_ft.json
+      - name: Guarda avaliação
+        uses: actions/upload-artifact@v4
+        with:
+          name: melodia-finetune
+          path: ${{ runner.temp }}/ft/avaliacao_ft.json
