@@ -89,9 +89,9 @@ def nll(net, ctx, tgt, bs=4096):
 
 
 def salvar(path, net, opt, passo, K):
-    dados = {f"p_{k}": v for k, v in net.p.items()}
-    dados.update({f"m_{k}": v for k, v in opt.m.items()})
-    dados.update({f"v_{k}": v for k, v in opt.v.items()})
+    dados = {f"p_{k}": v.astype(np.float32) for k, v in net.p.items()}
+    dados.update({f"m_{k}": v.astype(np.float32) for k, v in opt.m.items()})
+    dados.update({f"v_{k}": v.astype(np.float32) for k, v in opt.v.items()})
     dados.update(passo=passo, t=opt.t, K=K, D=net.D)
     tmp = path + ".tmp.npz"
     np.savez(tmp, **dados)
@@ -102,11 +102,11 @@ def carregar(path, V, K, lr):
     z = np.load(path)
     net = Net(V, int(z["K"]), D=int(z["D"]))
     for k in net.p:
-        net.p[k] = z[f"p_{k}"]
+        net.p[k] = z[f"p_{k}"].astype(np.float64)
     opt = Adam(net.p, lr)
     for k in net.p:
-        opt.m[k] = z[f"m_{k}"]
-        opt.v[k] = z[f"v_{k}"]
+        opt.m[k] = z[f"m_{k}"].astype(np.float64)
+        opt.v[k] = z[f"v_{k}"].astype(np.float64)
     opt.t = int(z["t"])
     return net, opt, int(z["passo"])
 
