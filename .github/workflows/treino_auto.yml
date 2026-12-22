@@ -1,0 +1,87 @@
+name: treino-auto
+
+# Base autorregressiva do Nx (prevê o próximo token, esquerda -> direita).
+# Mesmos dados e tokenizador do treino_escala.yml, para comparar com o Nx.
+# Dados NÃO entram no repo. Pesos vão para a branch auto-ck.
+# Rodada manual: retoma do checkpoint de auto-ck, treina tempo_min minutos e grava de novo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      K:
+        description: "contexto em tokens"
+        default: "64"
+      passos:
+        description: "passos totais"
+        default: "100000"
+      tempo_min:
+        description: "minutos de treino nesta execução"
+        default: "300"
+      lr:
+        description: "taxa de aprendizado"
+        default: "0.001"
+
+permissions:
+  contents: write
+
+jobs:
+  treino:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instala dependências
+        run: pip install numpy pyarrow
+
+      - name: Retoma checkpoint da branch auto-ck
+        run: |
+          mkdir -p auto_pesos
+          if git fetch origin auto-ck 2>/dev/null && git checkout origin/auto-ck -- auto_pesos 2>/dev/null; then
+            echo "retomado:"; ls -la auto_pesos
+          else
+            echo "primeira execução (sem checkpoint)"
+          fi
+
+      - name: Prepara Wikipédia pt (TucanoBR, CC BY-SA 3.0; split por artigo)
+        run: python3 -I grande/prepara.py dados_escala
+
+      - name: Acrescenta livros em domínio público (PleIAs/Portuguese-PD; split por livro)
+        env:
+          MAX_LIVROS_PALAVRAS: "150000000"
+        run: python3 -I escala/prepara_livros.py dados_escala
+
+      - name: Converte para tokens (mesmo vocabulário do Nx)
+        env:
+          DADOS: ${{ github.workspace }}/dados_escala
+          PESOS_DIR: ${{ github.workspace }}/auto_pesos
+          VOCAB: "8000"
+        run: python3 -I escala/auto/prep_auto.py tokens_auto.npz
+
+      - name: Treina base autorregressiva
+        run: |
+          python3 -u escala/auto/base_auto.py treino \
+            --tokens tokens_auto.npz \
+            --ckpt auto_pesos/ckpt_auto.npz \
+            --K ${{ inputs.K }} \
+            --passos ${{ inputs.passos }} \
+            --lr ${{ inputs.lr }} \
+            --minutos ${{ inputs.tempo_min }}
+
+      - name: Grava checkpoint na branch auto-ck
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout -B auto-ck
+          git add -f auto_pesos
+          if git diff --cached --quiet; then
+            echo "sem mudanças"
+          else
+            git commit -m "auto: checkpoint base autorregressiva (K=${{ inputs.K }})"
+            git push -f origin auto-ck
+          fi
