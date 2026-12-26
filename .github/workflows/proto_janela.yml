@@ -5,6 +5,8 @@ name: proto-janela-aneis
 # (temas animais, cidades, ciência para treino; história para teste). Nada grande entra no repo.
 
 on:
+  push:
+    branches: [proto-janela-aneis]
   workflow_dispatch:
     inputs:
       passos:
