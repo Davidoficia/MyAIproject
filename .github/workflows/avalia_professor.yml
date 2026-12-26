@@ -1,0 +1,26 @@
+name: avalia-professor
+
+# Calcula a PLL da Albertina 100M PTBR nos pares do quiz de gramática (sem gabarito no repo).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala torch (CPU) e transformers
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install transformers sentencepiece
+      - name: PLL nos pares
+        run: python3 -I quiz/avalia_professor.py quiz/pares_sem_gabarito.json pll_saida.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pll-albertina
+          path: pll_saida.json
