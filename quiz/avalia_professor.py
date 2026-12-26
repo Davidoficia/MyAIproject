@@ -1,6 +1,5 @@
 """PLL da Albertina 100M PTBR nos pares do quiz, sem gabarito.
 Para cada frase, dois escores:
-  - full: PLL média sobre todos os tokens (mascara um por vez);
   - span: PLL sobre só os tokens que diferem entre A e B (prefixo e sufixo comuns são ignorados).
 Pseudo-log-verossimilhança: log p(token | resto visível). Quem tem o gabarito calcula a acurácia localmente.
 Uso: python3 -I quiz/avalia_professor.py quiz/pares200.json saida.json
@@ -37,11 +36,8 @@ def escores(frase_a, frase_b):
     while s < min(len(ia), len(ib)) - p and ia[-1 - s] == ib[-1 - s]:
         s += 1
     span_a = list(range(p, len(ia) - s)); span_b = list(range(p, len(ib) - s))
-    full_a = list(range(1, len(ia) - 1)); full_b = list(range(1, len(ib) - 1))
-    fa, _ = pll_posicoes(ia, full_a); fb, _ = pll_posicoes(ib, full_b)
     sa, _ = pll_posicoes(ia, span_a); sb, _ = pll_posicoes(ib, span_b)
     return {
-        "full_A": fa / len(full_a), "full_B": fb / len(full_b),
         "span_A": sa / max(1, len(span_a)), "span_B": sb / max(1, len(span_b)),
         "span_sum_A": sa, "span_sum_B": sb,
     }
