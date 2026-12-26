@@ -41,7 +41,7 @@ jobs:
       - name: Treina e avalia
         env:
           CORP: ${{ github.workspace }}/wiki_dados
-          PASSOS: ${{ inputs.passos }}
+          PASSOS: ${{ inputs.passos || '15000' }}
           ESQ: ${{ matrix.esq }}
           SEED: ${{ matrix.seed }}
         run: cd proto && python3 -u -I proto.py
