@@ -21,6 +21,4 @@ jobs:
       - name: Instala torch (CPU) e transformers
         run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install transformers sentencepiece
       - name: PLL nos pares
-        run: python3 -I quiz/avalia_professor.py quiz/pares_sem_gabarito.json pll_saida.json
-      - name: Mostra resultado (no log, pra ler sem auth)
-        run: cat pll_saida.json
+        run: python3 -I quiz/avalia_professor.py quiz/pares200.json pll_saida.json
