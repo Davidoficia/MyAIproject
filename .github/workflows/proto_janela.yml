@@ -1,0 +1,79 @@
+name: proto-janela-aneis
+
+# Protótipo: Nx com BPE (4000) e janela crescente por anéis (fixa x cresce x todas).
+# Matriz de 3 esquemas x 3 sementes, cada uma em um job. Corpus: wiki_dados da branch wiki-dados
+# (temas animais, cidades, ciência para treino; história para teste). Nada grande entra no repo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      passos:
+        description: "passos de treino por execução"
+        default: "15000"
+
+permissions:
+  contents: read
+
+jobs:
+  roda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        esq: [fixa, cresce, todas]
+        seed: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instala dependências
+        run: pip install numpy "tokenizers==0.21.4"
+
+      - name: Baixa corpus (branch wiki-dados)
+        run: git fetch --depth=1 origin wiki-dados && git checkout FETCH_HEAD -- wiki_dados && ls -lh wiki_dados
+
+      - name: Treina e avalia
+        env:
+          CORP: ${{ github.workspace }}/wiki_dados
+          PASSOS: ${{ inputs.passos }}
+          ESQ: ${{ matrix.esq }}
+          SEED: ${{ matrix.seed }}
+        run: cd proto && python3 -u -I proto.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultado-${{ matrix.esq }}-${{ matrix.seed }}
+          path: proto/resultados_*.json
+
+  resumo:
+    needs: roda
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: resultado-*
+          path: res
+          merge-multiple: true
+      - name: Tabela (média e desvio por esquema)
+        run: |
+          python3 - <<'PY'
+          import json, glob, statistics as st
+          por = {}
+          for f in glob.glob("res/resultados_*.json"):
+              d = json.load(open(f))
+              for esq, r in d["resultados"].items():
+                  por.setdefault(esq, []).append((d["seed"], r["acerto"], r["bits_por_caractere"]))
+          print("| esquema | sementes | acerto médio | desvio | bits/caractere médio |")
+          print("|---|---|---|---|---|")
+          for esq in ["fixa", "cresce", "todas"]:
+              v = sorted(por.get(esq, []))
+              if not v:
+                  continue
+              a = [x[1] for x in v]; b = [x[2] for x in v]
+              sd = st.stdev(a) if len(a) > 1 else 0
+              print(f"| {esq} | {len(v)} | {st.mean(a):.2%} | {sd:.2%} | {st.mean(b):.3f} |")
+          PY
