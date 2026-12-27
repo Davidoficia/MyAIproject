@@ -1,0 +1,36 @@
+name: corpus-web
+
+# Gera o corpus web (mC4 pt, 130M caracteres) com proveniência e treina o BPE no próprio corpus.
+# Os arquivos grandes vão só como artefato do CI; nada entra no repo.
+on:
+  push:
+    branches: [corpus-web]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala dependências
+        run: pip install "datasets==3.6.0" "tokenizers==0.21.4"
+      - name: Lê o mC4 pt em fluxo (orçamento 130M caracteres)
+        env:
+          ORCAMENTO_CHARS: "130000000"
+          SAIDA: dados_web
+          SEMENTE: "0"
+        run: python3 -u -I proto/leitor_web.py
+      - name: Treina BPE (4000) e mede cobertura
+        run: python3 -u -I proto/tokenizer_bpe.py dados_web/treino_web.txt dados_web/tok
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-web
+          path: dados_web
+          retention-days: 7
