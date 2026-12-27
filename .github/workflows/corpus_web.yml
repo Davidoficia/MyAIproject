@@ -27,8 +27,10 @@ jobs:
           SAIDA: dados_web
           SEMENTE: "0"
         run: python3 -u -I proto/leitor_web.py
-      - name: Treina BPE (4000) e mede cobertura
-        run: python3 -u -I proto/tokenizer_bpe.py dados_web/treino_web.txt dados_web/tok
+      - name: Treina BPE 4000 e 8000 e mede cobertura
+        run: |
+          VOCAB=4000 python3 -u -I proto/tokenizer_bpe.py dados_web/treino_web.txt dados_web/tok4000
+          VOCAB=8000 python3 -u -I proto/tokenizer_bpe.py dados_web/treino_web.txt dados_web/tok8000
       - uses: actions/upload-artifact@v4
         with:
           name: corpus-web
