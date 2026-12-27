@@ -1,0 +1,63 @@
+name: nx-tok
+
+# Treino do Nx com BPE 8000 e janela crescente, nos 130M caracteres do mC4 pt.
+# Uma rodada por disparo (~320 min). O checkpoint volta pro branch nx-tok-ck (force), e a próxima rodada retoma dele.
+on:
+  push:
+    branches: [nx-tok]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  treino:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instala dependências
+        run: pip install numpy "datasets==3.6.0" "tokenizers==0.21.4"
+
+      - name: Corpus web (130M caracteres)
+        env:
+          ORCAMENTO_CHARS: "130000000"
+          SAIDA: dados_web
+          SEMENTE: "0"
+        run: python3 -u -I proto/leitor_web.py
+
+      - name: Tokenizer BPE 8000
+        run: VOCAB=8000 python3 -u -I proto/tokenizer_bpe.py dados_web/treino_web.txt dados_web/tok8000
+
+      - name: Restaura checkpoint da rodada anterior (se houver)
+        run: |
+          mkdir -p ckpt
+          if git fetch --depth=1 -q origin nx-tok-ck 2>/dev/null && git show FETCH_HEAD:ckpt/ckpt.npz > ckpt/ckpt.npz 2>/dev/null; then
+            echo "checkpoint restaurado"
+          else
+            rm -f ckpt/ckpt.npz; echo "sem checkpoint: modelo novo"
+          fi
+
+      - name: Treino (320 min)
+        env:
+          TREINO: dados_web/treino_web.txt
+          TOK: dados_web/tok8000/tokenizer.json
+          CKPT: ckpt
+          TEMPO_S: "19200"
+          SEMENTE: "0"
+        run: python3 -u -I proto/nx_tok.py
+
+      - name: Publica checkpoint no branch nx-tok-ck (force)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/pub && mkdir -p /tmp/pub/ckpt && cp ckpt/ckpt.npz ckpt/avaliacao.json /tmp/pub/ckpt/
+          cd /tmp/pub && git init -q -b main && git add . \
+            && git -c user.name="Davvzx" -c user.email="davvzx@users.noreply.github.com" commit -q -m "ckpt nx-tok ($(date -u +%F))" \
+            && git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:nx-tok-ck
+          echo publicado
