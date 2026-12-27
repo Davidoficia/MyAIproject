@@ -1,0 +1,7 @@
+{
+ "linhas_treino": 43459,
+ "linhas_reserva": 438,
+ "vocab": 8000,
+ "unk_reserva": 0.000173,
+ "tokens_por_palavra": 1.767
+}
