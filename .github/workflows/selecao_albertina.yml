@@ -1,0 +1,29 @@
+name: selecao-albertina
+
+# Best-of-N: gera candidatos com o Nx de palavras (nx_grande, branch nx-ck) e a Albertina escolhe o melhor (PLL).
+on:
+  push:
+    branches: [selecao-albertina]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selecao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala torch (CPU), transformers e numpy
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install transformers sentencepiece numpy
+      - name: Baixa pesos do nx_grande (branch nx-ck)
+        run: |
+          git fetch --depth=1 -q origin nx-ck
+          git show FETCH_HEAD:pesos/nx_grande.npz > selecao/nx_grande.npz
+          git show FETCH_HEAD:pesos/nx_grande.json > selecao/nx_grande.json
+      - name: Gera e seleciona
+        run: cd selecao && python3 -u -I seleciona.py 64 6
