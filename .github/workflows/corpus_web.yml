@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   corpus:
@@ -31,6 +31,14 @@ jobs:
         run: |
           VOCAB=4000 python3 -u -I proto/tokenizer_bpe.py dados_web/treino_web.txt dados_web/tok4000
           VOCAB=8000 python3 -u -I proto/tokenizer_bpe.py dados_web/treino_web.txt dados_web/tok8000
+      - name: Publica o tokenizer 8000 no branch tok-web (pra inspecionar sem artefato)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/tk && mkdir -p /tmp/tk && cp dados_web/tok8000/tokenizer.json dados_web/tok8000/stats.json /tmp/tk/
+          cd /tmp/tk && git init -q -b main && git add . \
+            && git -c user.name="Davvzx" -c user.email="davvzx@users.noreply.github.com" commit -q -m "tokenizer 8000 do corpus web" \
+            && git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:tok-web
       - uses: actions/upload-artifact@v4
         with:
           name: corpus-web
